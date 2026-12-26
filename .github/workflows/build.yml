@@ -18,6 +18,14 @@ jobs:
       - run: gradle assembleDebug
         working-directory: NovaLauncher
       - run: cp NovaLauncher/app/build/outputs/apk/debug/app-debug.apk Aether.apk
+      - name: Sign
+        env:
+          KS: ${{ secrets.KEYSTORE }}
+          PASS: ${{ secrets.SIGN_PASS }}
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/key"
+          TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $TOOLS/apksigner sign --ks "$RUNNER_TEMP/key" --ks-pass env:PASS Aether.apk
       - run: gh release create "v${{ github.run_number }}" Aether.apk --title "Aether ${{ github.run_number }}" --notes "New build"
         env:
           GH_TOKEN: ${{ github.token }}
